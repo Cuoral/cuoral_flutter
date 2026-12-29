@@ -17,6 +17,10 @@ class CuoralWidget extends StatefulWidget {
   final String? firstName;
   final String? lastName;
   final String? email;
+
+  /// Token your server signs with your Cuoral identity secret for a signed-in
+  /// user. Shows their tickets and past chats.
+  final String? userToken;
   final bool showWidget;
 
   CuoralWidget({
@@ -26,6 +30,7 @@ class CuoralWidget extends StatefulWidget {
     this.firstName,
     this.lastName,
     this.email,
+    this.userToken,
   }) : assert(publicKey.isNotEmpty, "publicKey must not be empty");
 
   @override
@@ -33,6 +38,7 @@ class CuoralWidget extends StatefulWidget {
 }
 
 class _CuoralWidgetState extends State<CuoralWidget> {
+  InAppWebViewController? _webViewController;
   bool _isLoading = true;
   String? _errorMessage;
   String? _sessionId;
@@ -50,13 +56,22 @@ class _CuoralWidgetState extends State<CuoralWidget> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    if (!widget.showWidget) return const SizedBox();
+  void didUpdateWidget(CuoralWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Sign-in or sign-out while the chat is open: load it again with the new token.
+    if (oldWidget.userToken != widget.userToken) {
+      _webViewController?.loadUrl(
+        urlRequest: URLRequest(url: WebUri(_cuoralUri().toString())),
+      );
+    }
+  }
 
+  Uri _cuoralUri() {
     // Get current session ID from Cuoral SDK
     final sessionId = Cuoral.instance.sessionId;
+    final userToken = widget.userToken;
 
-    final Uri cuoralUri = Uri.parse(
+    return Uri.parse(
       "https://js.cuoral.com/mobile.html",
     ).replace(
       queryParameters: {
@@ -69,7 +84,19 @@ class _CuoralWidgetState extends State<CuoralWidget> {
         if (widget.firstName != null) 'first_name': widget.firstName!,
         if (widget.lastName != null) 'last_name': widget.lastName!,
       },
+      // The token goes in the URL fragment, which never leaves the device.
+      fragment:
+          userToken != null && userToken.isNotEmpty
+              ? 'user_token=${Uri.encodeQueryComponent(userToken)}'
+              : null,
     );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.showWidget) return const SizedBox();
+
+    final Uri cuoralUri = _cuoralUri();
 
     return Stack(
       children: [
@@ -116,6 +143,7 @@ class _CuoralWidgetState extends State<CuoralWidget> {
                 sharedCookiesEnabled: true,
               ),
               onWebViewCreated: (controller) {
+                _webViewController = controller;
                 // Handler for setting session ID from WebView
                 controller.addJavaScriptHandler(
                   handlerName: 'setSessionId',

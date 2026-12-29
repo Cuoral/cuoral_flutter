@@ -11,6 +11,10 @@ class CuoralLauncher extends StatefulWidget {
   final String? firstName;
   final String? lastName;
 
+  /// Token your server signs with your Cuoral identity secret for a signed-in
+  /// user. Shows their tickets and past chats. Leave it out after sign-out.
+  final String? userToken;
+
   final Color backgroundColor;
   final Icon icon;
   final bool isVisible;
@@ -26,6 +30,7 @@ class CuoralLauncher extends StatefulWidget {
     this.email,
     this.firstName,
     this.lastName,
+    this.userToken,
   });
 
   /// Open the Cuoral chat programmatically from anywhere.
@@ -52,6 +57,7 @@ class CuoralLauncher extends StatefulWidget {
     String? email,
     String? firstName,
     String? lastName,
+    String? userToken,
   }) {
     CuoralOverlay.instance.show(
       context,
@@ -59,6 +65,7 @@ class CuoralLauncher extends StatefulWidget {
       email: email,
       firstName: firstName,
       lastName: lastName,
+      userToken: userToken,
     );
   }
 
@@ -91,6 +98,7 @@ class _CuoralLauncherState extends State<CuoralLauncher> {
             email: widget.email,
             firstName: widget.firstName,
             lastName: widget.lastName,
+            userToken: widget.userToken,
           );
         },
         backgroundColor: widget.backgroundColor,
