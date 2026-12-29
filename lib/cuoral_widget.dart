@@ -48,6 +48,9 @@ class _CuoralWidgetState extends State<CuoralWidget> {
   @override
   void initState() {
     super.initState();
+    if (kDebugMode) {
+      print("CuoralWidget: Initializing with publicKey: ${widget.publicKey}");
+    }
     _requestPermissions();
   }
 
@@ -141,9 +144,18 @@ class _CuoralWidgetState extends State<CuoralWidget> {
                 incognito: false,
                 thirdPartyCookiesEnabled: true,
                 sharedCookiesEnabled: true,
+                // iOS Specific Security Relaxations
+                isFraudulentWebsiteWarningEnabled: false,
+                allowsLinkPreview: true,
+                // Required for modern web apps on iOS to make network requests
+                javaScriptCanOpenWindowsAutomatically: true,
+                isInspectable: kDebugMode,
               ),
               onWebViewCreated: (controller) {
                 _webViewController = controller;
+                if (kDebugMode) {
+                  print("CuoralWidget: WebView created successfully");
+                }
                 // Handler for setting session ID from WebView
                 controller.addJavaScriptHandler(
                   handlerName: 'setSessionId',
@@ -395,38 +407,62 @@ class _CuoralWidgetState extends State<CuoralWidget> {
                 );
               },
               onLoadStart: (controller, url) {
+                if (kDebugMode) {
+                  print("CuoralWidget: Started loading URL: $url");
+                }
                 setState(() {
                   _isLoading = true;
                   _errorMessage = null;
                 });
               },
               onLoadStop: (controller, url) async {
-                setState(() {
-                  _isLoading = false;
-                });
-
+                if (kDebugMode) {
+                  print("CuoralWidget: Finished loading URL: $url");
+                }
                 // Inject getSessionId function into the page
-                await controller.evaluateJavascript(
-                  source: '''
-                  window.getSessionId = function() {
-                    return window.__cuoral_session_id || null;
-                  };
-                ''',
-                );
+                try {
+                  await controller.evaluateJavascript(
+                    source: '''
+                    window.getSessionId = function() {
+                      return window.__cuoral_session_id || null;
+                    };
+                    null; // Return null to prevent iOS WKWebView "unsupported type" error
+                  ''',
+                  );
+                } catch (e) {
+                  // Fail silently
+                }
 
                 // Execute JavaScript to get the session ID
                 try {
                   final result = await controller.evaluateJavascript(
-                    source: 'window.__cuoral_session_id || null',
+                    source:
+                        'window.__cuoral_session_id ? String(window.__cuoral_session_id) : null',
                   );
                   if (result != null && result is String) {
                     _sessionId = result;
                   }
                 } catch (e) {
+                  if (kDebugMode) {
+                    print("CuoralWidget: Error evaluating JavaScript: $e");
+                  }
                   // Fail silently
+                }
+
+                // Always hide the loading spinner when the page finishes loading,
+                // even if the JavaScript evaluation above fails.
+                if (mounted) {
+                  setState(() {
+                    _isLoading = false;
+                  });
                 }
               },
               onLoadError: (controller, url, code, message) {
+                if (kDebugMode) {
+                  print(
+                    "CuoralWidget: Load Error: $message (Code: $code) for URL: $url",
+                  );
+                }
                 // Ignore harmless iOS WebKit errors like "Plug-in handled load" (code 204)
                 // or cancelled requests (code -999)
                 if (message.contains('Plug-in handled load') ||
@@ -442,11 +478,33 @@ class _CuoralWidgetState extends State<CuoralWidget> {
                 });
               },
               onReceivedHttpError: (controller, request, response) {
-                setState(() {
-                  _isLoading = false;
-                  _errorMessage =
-                      "HTTP Error loading Cuoral widget: ${response.statusCode} - ${response.reasonPhrase}";
-                });
+                if (kDebugMode) {
+                  print(
+                    "CuoralWidget: HTTP Error: ${response.statusCode} for URL: ${request.url}",
+                  );
+                }
+                // Only show error if the main frame (the actual widget HTML) fails to load.
+                // Ignore HTTP errors for background assets (like a 404 for an image or tracking pixel)
+                if (request.isForMainFrame == true) {
+                  setState(() {
+                    _isLoading = false;
+                    _errorMessage =
+                        "HTTP Error loading Cuoral widget: ${response.statusCode} - ${response.reasonPhrase}";
+                  });
+                }
+              },
+              onReceivedServerTrustAuthRequest: (controller, challenge) async {
+                // iOS WKWebView sometimes blocks WebSockets (wss://) or APIs if it thinks
+                // the certificate is implicitly trusted but lacks "explicit user intent".
+                // We must explicitly tell iOS to proceed for Cuoral domains.
+                final host = challenge.protectionSpace.host;
+                if (host.contains('cuoral.com')) {
+                  return ServerTrustAuthResponse(
+                    action: ServerTrustAuthResponseAction.PROCEED,
+                  );
+                }
+                // Return null to perform default handling for all other domains (like svgrepo.com).
+                return null;
               },
               onPermissionRequest: (controller, request) async {
                 if (request.resources.contains(
