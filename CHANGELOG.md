@@ -1,3 +1,19 @@
+## 0.1.19
+
+* **CRITICAL FIX:** Restored `onReceivedServerTrustAuthRequest` to explicitly trust `cuoral.com` subdomains. This fixes an issue where iOS WKWebView would silently block WebSocket (`wss://`) and API connections because it required "explicit user intent" for the SSL certificate, causing the web widget's internal loader to spin infinitely.
+
+## 0.1.18
+
+* **CRITICAL FIX:** Restored `onReceivedServerTrustAuthRequest` to explicitly trust `cuoral.com` subdomains. This fixes an issue where iOS WKWebView would silently block WebSocket (`wss://`) and API connections because it required "explicit user intent" for the SSL certificate, causing the web widget's internal loader to spin infinitely.
+
+## 0.1.18
+
+* **CRITICAL FIX:** Restored `onReceivedServerTrustAuthRequest` to explicitly trust `cuoral.com` subdomains. This fixes an issue where iOS WKWebView would silently block WebSocket (`wss://`) and API connections because it required "explicit user intent" for the SSL certificate, causing the web widget's internal loader to spin infinitely.
+* **CRITICAL FIX:** Restored `isFraudulentWebsiteWarningEnabled: false` and added `javaScriptCanOpenWindowsAutomatically: true` to the `InAppWebViewSettings`. This fixes an issue where iOS WKWebView's strict security policies were silently blocking the web widget's internal JavaScript from making network requests (like fetching the widget configuration).
+* **CRITICAL FIX:** Fixed an iOS WKWebView restriction where injecting a JavaScript function (`window.getSessionId = function() {...}`) caused an "unsupported type" exception. This unhandled exception was silently crashing the `onLoadStop` event, preventing the loading spinner from ever being hidden.
+* **CRITICAL FIX:** Fixed an issue where `onReceivedHttpError` would hide the entire widget if *any* background asset or API call returned an HTTP error (e.g., 404 or 502). It now only shows the error screen if the main HTML document fails to load.
+* **FEATURE:** Added lightweight debug logging to key WebView lifecycle events (`onLoadStart`, `onLoadStop`, `onLoadError`, `onReceivedHttpError`, and JavaScript evaluation) to assist with troubleshooting. Logs are only printed in debug mode.
+
 ## 0.1.17
 
 * **FIX:** Removed `RECORD_AUDIO`, `FOREGROUND_SERVICE`, and `FOREGROUND_SERVICE_MEDIA_PROJECTION` permissions from the Android Manifest to prevent Google Play Store rejections and reduce unnecessary permission requests, as screen recording is disabled on mobile.
