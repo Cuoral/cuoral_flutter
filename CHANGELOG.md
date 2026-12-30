@@ -1,3 +1,9 @@
+## 0.1.20
+
+* **SECURITY FIX:** Removed the `onReceivedServerTrustAuthRequest` override that trusted any certificate for hosts containing `cuoral.com`. iOS now runs its normal certificate checks, so a fake certificate on a shared network can no longer be used to read chats or signed-in user tokens. Cuoral's servers use valid certificates, so chat and WebSocket connections work as before.
+* **SECURITY FIX:** Restored the iOS WebView's default phishing warning (`isFraudulentWebsiteWarningEnabled` is no longer turned off).
+* **FIX:** The exported `version` constant now matches the package version.
+
 ## 0.1.19
 
 * **CRITICAL FIX:** Restored `onReceivedServerTrustAuthRequest` to explicitly trust `cuoral.com` subdomains. This fixes an issue where iOS WKWebView would silently block WebSocket (`wss://`) and API connections because it required "explicit user intent" for the SSL certificate, causing the web widget's internal loader to spin infinitely.
