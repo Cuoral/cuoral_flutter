@@ -1,3 +1,9 @@
+## 0.1.21
+
+* **FEATURE:** Added `userToken` to `CuoralWidget`, `CuoralLauncher` and `CuoralLauncher.open()`. Pass a token your server signs with your Cuoral identity secret, and the chat shows the signed-in user's tickets and past chats. The token goes in the URL fragment of the chat page, so it is not sent with the page request. See "Show Tickets to Signed-in Users" in the README.
+* **FIX:** The chat overlay now uses the latest details each time it opens. Before, details passed after the first open were ignored. Opening without a token after sign-out clears the old one.
+* An open `CuoralWidget` reloads when its token changes.
+
 ## 0.1.20
 
 * **SECURITY FIX:** Removed the `onReceivedServerTrustAuthRequest` override that trusted any certificate for hosts containing `cuoral.com`. iOS now runs its normal certificate checks, so a fake certificate on a shared network can no longer be used to read chats or signed-in user tokens. Cuoral's servers use valid certificates, so chat and WebSocket connections work as before.
