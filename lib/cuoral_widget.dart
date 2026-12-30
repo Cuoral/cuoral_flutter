@@ -117,8 +117,7 @@ class _CuoralWidgetState extends State<CuoralWidget> {
                 incognito: false,
                 thirdPartyCookiesEnabled: true,
                 sharedCookiesEnabled: true,
-                // iOS Specific Security Relaxations
-                isFraudulentWebsiteWarningEnabled: false,
+                // iOS-specific settings
                 allowsLinkPreview: true,
                 // Required for modern web apps on iOS to make network requests
                 javaScriptCanOpenWindowsAutomatically: true,
@@ -464,19 +463,6 @@ class _CuoralWidgetState extends State<CuoralWidget> {
                         "HTTP Error loading Cuoral widget: ${response.statusCode} - ${response.reasonPhrase}";
                   });
                 }
-              },
-              onReceivedServerTrustAuthRequest: (controller, challenge) async {
-                // iOS WKWebView sometimes blocks WebSockets (wss://) or APIs if it thinks
-                // the certificate is implicitly trusted but lacks "explicit user intent".
-                // We must explicitly tell iOS to proceed for Cuoral domains.
-                final host = challenge.protectionSpace.host;
-                if (host.contains('cuoral.com')) {
-                  return ServerTrustAuthResponse(
-                    action: ServerTrustAuthResponseAction.PROCEED,
-                  );
-                }
-                // Return null to perform default handling for all other domains (like svgrepo.com).
-                return null;
               },
               onPermissionRequest: (controller, request) async {
                 if (request.resources.contains(
