@@ -1,103 +1,36 @@
-# Cuoral Flutter SDK
+# Cuoral for Flutter
 
-## What is Cuoral?
+Add Cuoral's live chat, ticket support, screen recording and customer analytics to your Flutter app.
 
-Cuoral is a complete customer engagement and support platform that helps you understand and support your mobile app users. The Flutter SDK provides:
+- [Quick start](#quick-start)
+- [Tell Cuoral who the customer is](#tell-cuoral-who-the-customer-is)
+- [Show signed-in customers their tickets](#show-signed-in-customers-their-tickets)
+- [Open the chat your own way](#open-the-chat-your-own-way)
+- [Track what customers do](#track-what-customers-do)
+- [Screen recording](#screen-recording)
+- [Reference](#reference)
+- [Troubleshooting](#troubleshooting)
 
-- **💬 Live Chat Widget**: Real-time customer support conversations
-- **📊 Customer Intelligence**: Automatic tracking of user behavior, errors, and interactions
-- **📹 Session Recording**: Capture screen recordings to understand user issues
-- **🔍 Error Monitoring**: Automatic crash detection and network error tracking
-- **📈 Custom Analytics**: Track business-specific events and conversions
+## Before you start
 
-## Key Features
+- Dart 3.7 or later, on iOS 12+ or Android 5.0+ (API 21)
+- Your **public key**. In the Cuoral dashboard, open **Configurations → Widget Integration** and copy it.
 
-### Automatic Intelligence Tracking
-- ✅ **Page Views**: Track screen navigation automatically
-- ✅ **Network Errors**: Capture all 4xx/5xx API responses
-- ✅ **Console Errors**: Log unhandled exceptions and crashes
-- ✅ **Native Crashes**: Report iOS and Android native crashes
-- ✅ **Session Management**: Persistent user sessions across app restarts
+## Quick start
 
-### Customer Support Features
-- ✅ **Floating Chat Button**: Customizable support widget
-- ✅ **Screen Recording**: Record user sessions with permission
-- ✅ **User Profiles**: Associate support conversations with user data
-- ✅ **Custom Events**: Track business-specific user actions
-
-### Developer Experience
-- ✅ **Zero Configuration Tracking**: Works automatically after initialization
-- ✅ **Graceful Degradation**: Never crashes your app if backend is unavailable
-- ✅ **Event Batching**: Efficient network usage with automatic batching
-- ✅ **Privacy First**: User consent required for screen recording
-
----
-
-## Prerequisites
-
-Before integrating the Cuoral Flutter SDK, ensure you have:
-
-1. **Flutter SDK**: Version 3.7.0 or higher ([Install Flutter](https://flutter.dev/docs/get-started/install))
-2. **Cuoral Account**: Sign up at [cuoral.com](https://cuoral.com) to get your public key
-3. **Platform Support**: iOS 12+ and Android API 21+
-
----
-
-## Installation
-
-### 1. Add Dependency
-
-Add `cuoral_flutter` to your `pubspec.yaml`:
+**1. Add the package** to `pubspec.yaml`, then run `flutter pub get`:
 
 ```yaml
 dependencies:
-  cuoral_flutter: ^0.0.1  # Check pub.dev for latest version
+  cuoral_flutter: ^0.1.21
 ```
 
-### 2. Install Packages
+**2. Set the minimum platform versions.**
 
-```bash
-flutter pub get
-```
+- iOS: in `ios/Podfile`, set `platform :ios, '12.0'`, then run `cd ios && pod install && cd ..`.
+- Android: in `android/app/build.gradle`, set `minSdkVersion 21`.
 
-### 3. Platform-Specific Setup
-
-#### iOS Setup
-
-Add the following to your `ios/Podfile`:
-
-```ruby
-platform :ios, '12.0'  # Minimum iOS 12
-```
-
-Run pod install:
-
-```bash
-cd ios && pod install && cd ..
-```
-
-#### Android Setup
-
-Update `android/app/build.gradle`:
-
-```gradle
-android {
-    compileSdkVersion 34  # Minimum API 21 required
-    
-    defaultConfig {
-        minSdkVersion 21
-        targetSdkVersion 34
-    }
-}
-```
-
----
-
-## Quick Start
-
-### 1. Initialize the SDK
-
-Initialize Cuoral in your `main()` function **before** running your app:
+**3. Start Cuoral** in `main()`, before your app runs:
 
 ```dart
 import 'package:flutter/material.dart';
@@ -105,241 +38,181 @@ import 'package:cuoral_flutter/cuoral_flutter.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  
-  // Initialize Cuoral SDK
-  await Cuoral.instance.initialize(
-    publicKey: 'your-public-key-here',
-    email: 'user@example.com',      // Optional: User email
-    firstName: 'John',               // Optional: User first name
-    lastName: 'Doe',                 // Optional: User last name
-  );
-  
-  // Run your app with error handling
-  CuoralErrorHandler.runApp(() {
-    runApp(const MyApp());
-  });
+  await Cuoral.instance.initialize(publicKey: 'your-public-key');
+
+  // Reports crashes in your app to Cuoral
+  CuoralErrorHandler.runApp(() => runApp(const MyApp()));
 }
 ```
 
-### 2. Add Navigation Observer
-
-Track page views automatically by adding `CuoralNavigatorObserver` to your `MaterialApp`:
-
-```dart
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'My App',
-      navigatorObservers: [
-        CuoralNavigationObserver(), // Automatically tracks page views
-      ],
-      home: const HomePage(),
-    );
-  }
-}
-```
-
-### 3. Add the Chat Widget
-
-Add the floating chat button to your main screen:
-
-```dart
-class HomePage extends StatelessWidget {
-  const HomePage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        // Your app UI
-        Scaffold(
-          appBar: AppBar(title: const Text('My App')),
-          body: const Center(child: Text('Welcome!')),
-        ),
-        
-        // Cuoral floating chat button
-        CuoralLauncher(
-          publicKey: 'your-public-key-here',
-          email: 'user@example.com',
-          firstName: 'John',
-          lastName: 'Doe',
-        ),
-      ],
-    );
-  }
-}
-```
-
-That's it! Your app now has:
-- ✅ Automatic page view tracking
-- ✅ Automatic error tracking
-- ✅ Automatic network error tracking
-- ✅ Live chat support widget
-
-### 4. Show Tickets to Signed-in Users
-
-Tickets, and past chats from other devices, show only to users your app has signed in. To prove a user is signed in:
-
-1. In the Cuoral dashboard, go to **Developer → Identity verification** and create your identity secret. Keep it on your server only.
-2. On your server, sign a short-lived token (HS256) with the user's email, using that secret. For example, in Node.js:
-
-   ```js
-   const jwt = require('jsonwebtoken');
-   const userToken = jwt.sign({ email: user.email }, process.env.CUORAL_IDENTITY_SECRET, {
-     algorithm: 'HS256',
-     expiresIn: '1h',
-   });
-   ```
-
-3. Send the token to your app after sign-in and pass it with the same email:
-
-   ```dart
-   CuoralLauncher(
-     publicKey: 'your-public-key-here',
-     email: user.email,
-     userToken: userToken,
-   ),
-   ```
-
-   `CuoralLauncher.open(context, ..., userToken: userToken)` works the same way.
-
-On sign-out, stop passing `userToken` and call `Cuoral.instance.clearSession()`. Without a valid token the chat still works, but the Tickets tab is hidden and past chats are limited to this device.
-
----
-
-## Customer Intelligence & Analytics
-
-The Cuoral SDK automatically collects user behavior data to help you understand and support your customers better. All data is batched efficiently to minimize network impact.
-
-### Automatic Tracking (Zero Code Required)
-
-Once initialized, these events are tracked automatically:
-
-#### 1. **Page Views**
-Every screen navigation is tracked with the `CuoralNavigatorObserver`:
+**4. Track screens** by adding the observer to your app:
 
 ```dart
 MaterialApp(
-  navigatorObservers: [
-    CuoralNavigationObserver(),
+  navigatorObservers: [CuoralNavigatorObserver()],
+  home: const HomePage(),
+);
+```
+
+**5. Add the chat button** on top of a screen:
+
+```dart
+Stack(
+  children: [
+    const Scaffold(body: Center(child: Text('Welcome!'))),
+    CuoralLauncher(publicKey: 'your-public-key'),
   ],
-  // ...
-)
+);
 ```
 
-Named routes are preferred for cleaner analytics:
+**6. Run your app.** A chat button appears in the bottom-right corner. Tap it to open the chat.
+
+## Tell Cuoral who the customer is
+
+If the customer is signed in to your app, pass their details in two places: to `initialize`, for analytics, and to the chat, so it skips asking for them and your agents see who they're talking to.
+
 ```dart
-Navigator.pushNamed(context, '/product-details');  // Tracked as "/product-details"
+await Cuoral.instance.initialize(
+  publicKey: 'your-public-key',
+  email: user.email,
+  firstName: user.firstName,
+  lastName: user.lastName,
+);
+
+CuoralLauncher(
+  publicKey: 'your-public-key',
+  email: user.email,
+  firstName: user.firstName,
+  lastName: user.lastName,
+);
 ```
 
-#### 2. **Network Errors**
-All HTTP requests are automatically intercepted. Errors (4xx, 5xx) are tracked with:
-- Request URL and method
-- Response status code
-- Error message
-- Request/response duration
-- Request and response bodies
+Pass the email and both names. In the chat, if you also pass a signed-in user token (next section), the email and one name are enough.
 
-**No manual HTTP client required** - works with all HTTP packages automatically!
+## Show signed-in customers their tickets
 
-#### 3. **Console Errors**
-Unhandled exceptions are tracked when you use `CuoralErrorHandler.runApp()`:
+Anyone can type an email into a chat, so Cuoral only shows a customer their **tickets** and their **past chats from other devices** when your server proves they're signed in. Your server does this by signing a short token.
 
-```dart
-void main() async {
-  await Cuoral.instance.initialize(publicKey: 'your-key');
-  
-  CuoralErrorHandler.runApp(() {
-    runApp(const MyApp());
-  });
-}
+### What your customers see
+
+| | With a valid token | Without a token (or an expired one) |
+| --- | --- | --- |
+| Chat | ✅ | ✅ |
+| Tickets tab | ✅ See and create their tickets | Hidden |
+| Past chats | Chats made while signed in, from any device, plus chats from this device | Only chats from this device |
+| Your agents see | **Verified** | **Email not verified** |
+
+### 1. Create your identity secret
+
+In the Cuoral dashboard, open **Developer → Identity verification** and create your secret. Keep it on your server only: never put it in your app.
+
+> **Timing matters.** Until you create the secret, past chats still load by email alone, as they always have. Creating it switches to the rules above straight away, so release your app update first, then create the secret.
+
+### 2. Sign a token on your server
+
+The token holds the customer's email and an expiry time. One hour is a good default. It's a standard JWT signed with HS256, so any JWT library works. In Node.js:
+
+```js
+const jwt = require('jsonwebtoken');
+
+const userToken = jwt.sign({ email: user.email }, process.env.CUORAL_IDENTITY_SECRET, {
+  algorithm: 'HS256',
+  expiresIn: '1h',
+});
 ```
 
-Captured information:
-- Error message and type
-- Full stack trace
-- Screen where error occurred
-- Device and OS information
+### 3. Pass the token to the app
 
-#### 4. **Native Crashes**
-iOS and Android native crashes are automatically reported with:
-- Crash stack trace
-- Device model and OS version
-- App version
-- Session ID for reproduction
-
-### Custom Events
-
-Track business-specific events and user actions:
+Send the token to your app and pass it with the **same email**:
 
 ```dart
-// E-commerce example
+CuoralLauncher(
+  publicKey: 'your-public-key',
+  email: user.email,
+  firstName: user.firstName,
+  userToken: userToken,
+);
+```
+
+`CuoralWidget` and `CuoralLauncher.open` take `userToken` the same way.
+
+### 4. Keep the token fresh
+
+A token stops working when it expires. The chat keeps working, but the Tickets tab disappears until it gets a new one. Apps often stay open for hours, so the simplest way is to get a fresh token each time the customer opens the chat:
+
+```dart
+ElevatedButton(
+  onPressed: () async {
+    // Your own call to your server, which signs the token
+    final userToken = await getCuoralTokenFromYourServer();
+    if (!context.mounted) return;
+    CuoralLauncher.open(
+      context,
+      publicKey: 'your-public-key',
+      email: user.email,
+      firstName: user.firstName,
+      userToken: userToken,
+    );
+  },
+  child: const Text('Contact support'),
+);
+```
+
+Using the `CuoralLauncher` button instead? Refresh the token before it expires and rebuild the button with the new one. When `userToken` changes, an open chat reloads with it.
+
+### When the customer signs out
+
+Stop passing `userToken` and their details, and clear their Cuoral session:
+
+```dart
+await Cuoral.instance.clearSession();
+```
+
+## Open the chat your own way
+
+**From your own button, menu or screen**, with no chat button on screen:
+
+```dart
+CuoralLauncher.open(context, publicKey: 'your-public-key');
+```
+
+**Inside a screen**, instead of as a pop-up:
+
+```dart
+CuoralWidget(publicKey: 'your-public-key', email: user.email, firstName: user.firstName);
+```
+
+## Track what customers do
+
+Once Cuoral has started, and if Customer Intelligence is turned on for your organization, these are sent to the customer's timeline in Cuoral without any extra code:
+
+- **Screens**, from `CuoralNavigatorObserver`. Named routes, like `Navigator.pushNamed(context, '/product-details')`, give the clearest names.
+- **Failed network requests** (status 400 or above, or no response), from every HTTP package your app uses.
+- **Crashes in your Dart code**, when you start your app with `CuoralErrorHandler.runApp`.
+- **Native crashes** on iOS and Android.
+
+**Your own events**, with a name, a category and any details:
+
+```dart
 await Cuoral.instance.trackCustomEvent(
   name: 'add_to_cart',
   category: 'conversion',
-  properties: {
-    'product_id': 'SKU-12345',
-    'product_name': 'Blue Widget',
-    'price': 29.99,
-    'quantity': 2,
-    'category': 'widgets',
-  },
-  elementSelector: 'add_to_cart_button',
-);
-
-// Feature usage
-await Cuoral.instance.trackCustomEvent(
-  name: 'filter_applied',
-  category: 'engagement',
-  properties: {
-    'filter_type': 'price_range',
-    'min_price': 10,
-    'max_price': 100,
-  },
-);
-
-// User preferences
-await Cuoral.instance.trackCustomEvent(
-  name: 'theme_changed',
-  category: 'preferences',
-  properties: {
-    'new_theme': 'dark',
-    'previous_theme': 'light',
-  },
+  properties: {'product_id': 'SKU-12345', 'price': 29.99, 'quantity': 2},
 );
 ```
 
-#### Recommended Event Categories
+Suggested categories: `user_action`, `conversion`, `engagement` and `preferences`.
 
-| Category | Use For | Examples |
-|----------|---------|----------|
-| `user_action` | Button clicks, gestures | `button_clicked`, `swipe_action` |
-| `conversion` | Business goals | `signup_completed`, `purchase_made` |
-| `engagement` | Feature usage | `video_played`, `search_performed` |
-| `preferences` | Settings changes | `notifications_enabled`, `language_changed` |
-
-### Manual Event Tracking
-
-For more control, you can manually track events:
+**Send something yourself**, when automatic tracking doesn't cover it:
 
 ```dart
-// Track specific page view
-await Cuoral.instance.trackPageView(
-  '/checkout/payment',
-  referrer: '/checkout/shipping',
-);
+await Cuoral.instance.trackPageView('/checkout/payment', referrer: '/checkout/shipping');
 
-// Track custom error
 await Cuoral.instance.trackConsoleError(
   message: 'Payment validation failed',
   stackTrace: stackTrace.toString(),
-  logLevel: 'error',
 );
 
-// Track network error manually
 await Cuoral.instance.trackNetworkError(
   url: 'https://api.example.com/payment',
   method: 'POST',
@@ -349,290 +222,82 @@ await Cuoral.instance.trackNetworkError(
 );
 ```
 
-### Event Batching
+Events are sent in groups of up to 10, every 2 seconds. If more than 30 are waiting, the oldest are dropped. To send them now, for example before the app closes, call `await Cuoral.instance.flush();`. Never put passwords or card numbers in event details.
 
-Events are automatically batched for efficiency:
-- **Batch size**: Up to 10 events per request
-- **Batch interval**: 2 seconds
-- **Max queue**: 30 events (oldest removed if exceeded)
+## Screen recording
 
-To force immediate sending (e.g., before app closes):
+The chat has a record button, so customers can show your team what went wrong. They're asked for permission first, and the recording is attached to their conversation. You don't need to write any code for this.
 
-```dart
-await Cuoral.instance.flush();
-```
-
-### Viewing Your Analytics
-
-All tracked events appear in your Cuoral dashboard:
-1. Log in to [app.cuoral.com](https://app.cuoral.com)
-2. Navigate to **Intelligence** → **Page Views** / **Errors** / **Custom Events**
-3. Filter by session, user, or date range
-4. Click any event to see full details
-
----
-
-## Screen Recording
-
-Enable users to record their screens when reporting issues. Requires explicit user permission.
-
-### How It Works
-
-1. User clicks record button in chat widget
-2. System permission dialog appears (iOS/Android)
-3. Recording starts after permission granted
-4. Recording stops automatically or manually
-5. Video is attached to support conversation
-
-### Implementation
-
-Screen recording is built into the chat widget - no additional code needed! Users can:
-- Start recording from the chat interface
-- Stop recording when done
-- Video automatically uploads to support conversation
-
-### Privacy & Permissions
-
-**iOS**: Requires `NSMicrophoneUsageDescription` in `Info.plist` if recording with audio:
+On iOS, recording with sound needs a reason in `Info.plist`:
 
 ```xml
 <key>NSMicrophoneUsageDescription</key>
-<string>Record screen with audio to help support team understand your issue</string>
+<string>Record your screen with sound to help our support team understand the issue</string>
 ```
 
-**Android**: Requires `FOREGROUND_SERVICE` permission (automatically added by SDK)
-
-### Programmatic Recording
-
-You can also trigger recording from your code:
+To start and stop a recording from your own code:
 
 ```dart
-// Check if recording is available
-bool available = await CuoralPlatform.instance.isRecordingAvailable();
-
-if (available) {
-  // Start recording
+if (await CuoralPlatform.instance.isRecordingAvailable()) {
   await CuoralPlatform.instance.startRecording(withAudio: true);
-  
-  // Stop recording after some time
-  await Future.delayed(Duration(seconds: 30));
-  String? filePath = await CuoralPlatform.instance.stopRecording();
-  
-  print('Recording saved to: $filePath');
+  // ... later
+  final String? filePath = await CuoralPlatform.instance.stopRecording();
 }
 ```
 
----
+## Reference
 
-## Widget Customization
+**`CuoralLauncher`**: a floating chat button that opens the chat.
 
-### CuoralLauncher Options
+| Option | Default | What it does |
+| --- | --- | --- |
+| `publicKey` | **Required** | Your public key. |
+| `email`, `firstName`, `lastName` | none | The customer's details. |
+| `userToken` | none | A signed-in user token from your server. |
+| `backgroundColor` | `Colors.blueAccent` | The button's color. |
+| `icon` | `Icon(Icons.chat)` | What the button shows. |
+| `isVisible` | `true` | Set to `false` to hide the button. |
+| `position` | `Alignment.bottomRight` | Where the button sits. |
 
-```dart
-CuoralLauncher(
-  publicKey: 'your-key',
-  
-  // User Information (optional but recommended)
-  email: 'user@example.com',
-  firstName: 'John',
-  lastName: 'Doe',
-  
-  // Visual Customization
-  backgroundColor: Colors.blue,           // Button background color
-  icon: Icon(Icons.support_agent),       // Button icon
-  position: Alignment.bottomRight,        // Button position
-  
-  // Behavior
-  showWidget: true,                       // Show/hide button
-)
-```
+`CuoralLauncher.open(context, …)` takes `publicKey`, `email`, `firstName`, `lastName` and `userToken`.
 
-### Alternative: Inline Widget
+**`CuoralWidget`**: the chat itself, to place in a screen. It takes `publicKey`, `email`, `firstName`, `lastName` and `userToken`, plus `showWidget` (default `true`).
 
-Embed the chat directly in your UI instead of floating button:
+**`Cuoral.instance`**
 
-```dart
-CuoralWidget(
-  publicKey: 'your-key',
-  email: 'user@example.com',
-  firstName: 'John',
-  lastName: 'Doe',
-  showWidget: true,
-)
-```
+| Method | What it does |
+| --- | --- |
+| `initialize(publicKey, email?, firstName?, lastName?)` | Starts Cuoral. Call it once, in `main()`. |
+| `trackCustomEvent(name, category, properties?)` | Records one of your own events. |
+| `trackPageView(screenName, referrer?)` | Records a screen view. |
+| `trackConsoleError(message, stackTrace?)` | Records an error. |
+| `trackNetworkError(url, method, status, duration, error?)` | Records a failed request. |
+| `flush()` | Sends any events still waiting. |
+| `clearSession()` | Ends the customer's Cuoral session. Call it when they sign out. |
+| `sessionId` | The current session ID. |
 
-### Programmatic Opening
+Sessions are kept between app launches and renewed after 30 days. If Cuoral can't be reached, the SDK keeps working with the saved session instead of stopping your app.
 
-Open the chat from any button, menu item, or user action — no need to place a widget in the tree:
+`CuoralNavigationObserver`, the older name for `CuoralNavigatorObserver`, still works.
 
-```dart
-// From a custom button
-ElevatedButton(
-  onPressed: () {
-    CuoralLauncher.open(
-      context,
-      publicKey: 'your-public-key',
-      email: 'user@example.com',
-      firstName: 'John',
-      lastName: 'Doe',
-    );
-  },
-  child: Text('Contact Support'),
-);
-```
+## Troubleshooting
 
-Works from anywhere — a dedicated support screen, a settings page, an error state, etc:
+**The chat doesn't open**
+Check your public key in **Configurations → Widget Integration**.
 
-```dart
-// From a dedicated support screen
-class SupportScreen extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text('Help & Support')),
-      body: Center(
-        child: ElevatedButton.icon(
-          icon: Icon(Icons.chat),
-          label: Text('Chat with us'),
-          onPressed: () => CuoralLauncher.open(
-            context,
-            publicKey: 'your-public-key',
-          ),
-        ),
-      ),
-    );
-  }
-}
-```
+**Nothing shows up in analytics**
+- Check that Customer Intelligence is turned on for your organization.
+- Check that you call `Cuoral.instance.initialize` once, before `runApp`.
+- Events are sent every 2 seconds, so wait a moment, or call `flush()`.
 
----
+**The Tickets tab doesn't show for a signed-in customer**
+- Check that you've created your identity secret in **Developer → Identity verification**.
+- Check that the token's email matches the `email` you pass, apart from upper and lower case.
+- Check that the token hasn't expired. See [Keep the token fresh](#4-keep-the-token-fresh).
+- Check that the token was signed with your current secret. Rotating the secret makes older tokens stop working.
+- Check that you pass the customer's email and at least one name.
 
-## Session Management
+## More
 
-### How Sessions Work
-
-- **Persistent**: Sessions are saved locally and persist across app restarts
-- **30-Day Expiry**: Sessions automatically expire after 30 days
-- **Automatic Creation**: First time users get a new session automatically
-- **Profile Association**: User info (email, name) attached to sessions
-
-### Setting User Profile
-
-Update user information after login:
-
-```dart
-await Cuoral.instance.initialize(
-  publicKey: 'your-key',
-  email: user.email,
-  firstName: user.firstName,
-  lastName: user.lastName,
-);
-```
-
-The SDK automatically associates this information with the user's session.
-
-### Session Lifecycle
-
-```dart
-// Initialize (creates or loads session)
-await Cuoral.instance.initialize(publicKey: 'your-key');
-
-// Session ID is automatically managed
-// Access it if needed:
-String? sessionId = Cuoral.instance.sessionId;
-
-// Clear session on logout
-await Cuoral.instance.clearSession();
-```
-
----
-
-## Error Handling & Best Practices
-
-### Graceful Degradation
-
-The SDK never crashes your app:
-- If Cuoral servers are down (502, 504), the SDK continues with cached session
-- Network errors are logged but don't interrupt app functionality
-- All SDK methods are non-blocking
-
-### Best Practices
-
-#### ✅ DO
-
-```dart
-// Initialize early in main()
-void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  await Cuoral.instance.initialize(publicKey: 'your-key');
-  CuoralErrorHandler.runApp(() => runApp(MyApp()));
-}
-
-// Use named routes for better analytics
-Navigator.pushNamed(context, '/product-details');
-
-// Track important business events
-await Cuoral.instance.trackCustomEvent(
-  name: 'purchase_completed',
-  category: 'conversion',
-  properties: {'order_id': orderId, 'amount': amount},
-);
-```
-
-#### ❌ DON'T
-
-```dart
-// Don't initialize multiple times
-await Cuoral.instance.initialize(...);
-await Cuoral.instance.initialize(...); // ❌
-
-// Don't track sensitive data
-await Cuoral.instance.trackCustomEvent(
-  properties: {
-    'credit_card': '1234-5678-9012-3456', // ❌ Never track PII
-    'password': 'secret123',               // ❌
-  },
-);
-
-// Don't manually wrap HTTP clients
-// ❌ The SDK automatically tracks all requests
-final client = CuoralHttpClient(http.Client());
-```
-
----
-
-## Testing the Integration
-
-Once you have integrated the Cuoral widget, run your app on a real device or emulator and check that the widget displays correctly.
-
-1. Ensure the widget shows at the specified position on the screen.
-2. Tap on the widget to check if the customer support interface opens.
-3. Confirm that the widget interacts with the Cuoral backend by sending and receiving messages.
-
----
-
-## FAQ
-
-### 1. **How do I get my Cuoral public key?**
-
-* You can get your public key by logging into your Cuoral account and navigating to the integration page.
-
-### 2. **How can I change the appearance of the Cuoral widget?**
-
-* You can customize the widget’s appearance by adjusting properties like `backgroundColor`, `icon`, and `position`.
-
-### 3. **Can I use Cuoral in production apps?**
-
-* Yes, the Cuoral SDK is ready for production use. However, ensure you follow best practices in terms of securing and managing your public and private keys.
-
----
-
-## Conclusion
-
-The Cuoral Flutter SDK allows for seamless integration of customer support functionality into your Flutter applications. By following this guide, you can easily set up the floating widget and customize it to fit your needs. If you encounter any issues, refer to the official Cuoral documentation or contact their support team.
-
-For more information, visit the official [Cuoral Website](https://cuoral.com).
-
----
-
-This should be enough to help you integrate and customize the Cuoral SDK in your Flutter application!
+- [Package on pub.dev](https://pub.dev/packages/cuoral_flutter)
+- [Cuoral](https://cuoral.com)
