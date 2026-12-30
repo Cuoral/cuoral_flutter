@@ -12,6 +12,10 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart'; // Other imports can follow
 import 'package:permission_handler/permission_handler.dart';
 
+/// The chat page address for debug logs, without the part after `#`, which
+/// holds the signed-in user token.
+String urlForDebugLog(Uri? url) => url?.removeFragment().toString() ?? 'null';
+
 class CuoralWidget extends StatefulWidget {
   final String publicKey;
   final String? firstName;
@@ -407,7 +411,9 @@ class _CuoralWidgetState extends State<CuoralWidget> {
               },
               onLoadStart: (controller, url) {
                 if (kDebugMode) {
-                  print("CuoralWidget: Started loading URL: $url");
+                  print(
+                    "CuoralWidget: Started loading URL: ${urlForDebugLog(url)}",
+                  );
                 }
                 setState(() {
                   _isLoading = true;
@@ -416,7 +422,9 @@ class _CuoralWidgetState extends State<CuoralWidget> {
               },
               onLoadStop: (controller, url) async {
                 if (kDebugMode) {
-                  print("CuoralWidget: Finished loading URL: $url");
+                  print(
+                    "CuoralWidget: Finished loading URL: ${urlForDebugLog(url)}",
+                  );
                 }
                 // Inject getSessionId function into the page
                 try {
@@ -459,7 +467,7 @@ class _CuoralWidgetState extends State<CuoralWidget> {
               onLoadError: (controller, url, code, message) {
                 if (kDebugMode) {
                   print(
-                    "CuoralWidget: Load Error: $message (Code: $code) for URL: $url",
+                    "CuoralWidget: Load Error: $message (Code: $code) for URL: ${urlForDebugLog(url)}",
                   );
                 }
                 // Ignore harmless iOS WebKit errors like "Plug-in handled load" (code 204)
@@ -479,7 +487,7 @@ class _CuoralWidgetState extends State<CuoralWidget> {
               onReceivedHttpError: (controller, request, response) {
                 if (kDebugMode) {
                   print(
-                    "CuoralWidget: HTTP Error: ${response.statusCode} for URL: ${request.url}",
+                    "CuoralWidget: HTTP Error: ${response.statusCode} for URL: ${urlForDebugLog(request.url)}",
                   );
                 }
                 // Only show error if the main frame (the actual widget HTML) fails to load.
