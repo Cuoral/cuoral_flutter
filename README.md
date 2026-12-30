@@ -179,6 +179,35 @@ That's it! Your app now has:
 - ✅ Automatic network error tracking
 - ✅ Live chat support widget
 
+### 4. Show Tickets to Signed-in Users
+
+Tickets, and past chats from other devices, show only to users your app has signed in. To prove a user is signed in:
+
+1. In the Cuoral dashboard, go to **Developer → Identity verification** and create your identity secret. Keep it on your server only.
+2. On your server, sign a short-lived token (HS256) with the user's email, using that secret. For example, in Node.js:
+
+   ```js
+   const jwt = require('jsonwebtoken');
+   const userToken = jwt.sign({ email: user.email }, process.env.CUORAL_IDENTITY_SECRET, {
+     algorithm: 'HS256',
+     expiresIn: '1h',
+   });
+   ```
+
+3. Send the token to your app after sign-in and pass it with the same email:
+
+   ```dart
+   CuoralLauncher(
+     publicKey: 'your-public-key-here',
+     email: user.email,
+     userToken: userToken,
+   ),
+   ```
+
+   `CuoralLauncher.open(context, ..., userToken: userToken)` works the same way.
+
+On sign-out, stop passing `userToken` and call `Cuoral.instance.clearSession()`. Without a valid token the chat still works, but the Tickets tab is hidden and past chats are limited to this device.
+
 ---
 
 ## Customer Intelligence & Analytics

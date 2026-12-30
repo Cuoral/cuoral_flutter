@@ -17,6 +17,7 @@ class CuoralOverlay {
   String? _email;
   String? _firstName;
   String? _lastName;
+  String? _userToken;
 
   // State
   OverlayEntry? _overlayEntry;
@@ -55,6 +56,7 @@ class CuoralOverlay {
     String? email,
     String? firstName,
     String? lastName,
+    String? userToken,
   }) {
     if (_isVisible) return;
 
@@ -63,6 +65,8 @@ class CuoralOverlay {
     if (email != null) _email = email;
     if (firstName != null) _firstName = firstName;
     if (lastName != null) _lastName = lastName;
+    // Always replace the token, so opening without one after sign-out clears it.
+    _userToken = userToken;
 
     if (_publicKey == null || _publicKey!.isEmpty) return;
 
@@ -78,12 +82,16 @@ class CuoralOverlay {
               email: _email,
               firstName: _firstName,
               lastName: _lastName,
+              userToken: _userToken,
               onClose: hide,
             ),
       );
 
       Overlay.of(context, rootOverlay: true).insert(_overlayEntry!);
       _isInitialized = true;
+    } else {
+      // Rebuild with the latest details, such as a new token after sign-in.
+      _overlayEntry?.markNeedsBuild();
     }
 
     _isVisible = true;
@@ -122,6 +130,7 @@ class _CuoralOverlayWidget extends StatefulWidget {
   final String? email;
   final String? firstName;
   final String? lastName;
+  final String? userToken;
   final VoidCallback onClose;
 
   const _CuoralOverlayWidget({
@@ -130,6 +139,7 @@ class _CuoralOverlayWidget extends StatefulWidget {
     this.email,
     this.firstName,
     this.lastName,
+    this.userToken,
     required this.onClose,
   });
 
@@ -229,6 +239,7 @@ class _CuoralOverlayWidgetState extends State<_CuoralOverlayWidget>
                         email: widget.email,
                         firstName: widget.firstName,
                         lastName: widget.lastName,
+                        userToken: widget.userToken,
                         showWidget: true,
                       ),
                       // Floating close button

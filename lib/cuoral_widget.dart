@@ -12,11 +12,19 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart'; // Other imports can follow
 import 'package:permission_handler/permission_handler.dart';
 
+/// The chat page address for debug logs, without the part after `#`, which
+/// holds the signed-in user token.
+String urlForDebugLog(Uri? url) => url?.removeFragment().toString() ?? 'null';
+
 class CuoralWidget extends StatefulWidget {
   final String publicKey;
   final String? firstName;
   final String? lastName;
   final String? email;
+
+  /// Token your server signs with your Cuoral identity secret for a signed-in
+  /// user. Shows their tickets and past chats.
+  final String? userToken;
   final bool showWidget;
 
   CuoralWidget({
@@ -26,6 +34,7 @@ class CuoralWidget extends StatefulWidget {
     this.firstName,
     this.lastName,
     this.email,
+    this.userToken,
   }) : assert(publicKey.isNotEmpty, "publicKey must not be empty");
 
   @override
@@ -33,6 +42,7 @@ class CuoralWidget extends StatefulWidget {
 }
 
 class _CuoralWidgetState extends State<CuoralWidget> {
+  InAppWebViewController? _webViewController;
   bool _isLoading = true;
   String? _errorMessage;
   String? _sessionId;
@@ -53,13 +63,22 @@ class _CuoralWidgetState extends State<CuoralWidget> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    if (!widget.showWidget) return const SizedBox();
+  void didUpdateWidget(CuoralWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Sign-in or sign-out while the chat is open: load it again with the new token.
+    if (oldWidget.userToken != widget.userToken) {
+      _webViewController?.loadUrl(
+        urlRequest: URLRequest(url: WebUri(_cuoralUri().toString())),
+      );
+    }
+  }
 
+  Uri _cuoralUri() {
     // Get current session ID from Cuoral SDK
     final sessionId = Cuoral.instance.sessionId;
+    final userToken = widget.userToken;
 
-    final Uri cuoralUri = Uri.parse(
+    return Uri.parse(
       "https://js.cuoral.com/mobile.html",
     ).replace(
       queryParameters: {
@@ -72,7 +91,19 @@ class _CuoralWidgetState extends State<CuoralWidget> {
         if (widget.firstName != null) 'first_name': widget.firstName!,
         if (widget.lastName != null) 'last_name': widget.lastName!,
       },
+      // The token goes in the URL fragment, which never leaves the device.
+      fragment:
+          userToken != null && userToken.isNotEmpty
+              ? 'user_token=${Uri.encodeQueryComponent(userToken)}'
+              : null,
     );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.showWidget) return const SizedBox();
+
+    final Uri cuoralUri = _cuoralUri();
 
     return Stack(
       children: [
@@ -124,6 +155,7 @@ class _CuoralWidgetState extends State<CuoralWidget> {
                 isInspectable: kDebugMode,
               ),
               onWebViewCreated: (controller) {
+                _webViewController = controller;
                 if (kDebugMode) {
                   print("CuoralWidget: WebView created successfully");
                 }
@@ -379,7 +411,9 @@ class _CuoralWidgetState extends State<CuoralWidget> {
               },
               onLoadStart: (controller, url) {
                 if (kDebugMode) {
-                  print("CuoralWidget: Started loading URL: $url");
+                  print(
+                    "CuoralWidget: Started loading URL: ${urlForDebugLog(url)}",
+                  );
                 }
                 setState(() {
                   _isLoading = true;
@@ -388,7 +422,9 @@ class _CuoralWidgetState extends State<CuoralWidget> {
               },
               onLoadStop: (controller, url) async {
                 if (kDebugMode) {
-                  print("CuoralWidget: Finished loading URL: $url");
+                  print(
+                    "CuoralWidget: Finished loading URL: ${urlForDebugLog(url)}",
+                  );
                 }
                 // Inject getSessionId function into the page
                 try {
@@ -431,7 +467,7 @@ class _CuoralWidgetState extends State<CuoralWidget> {
               onLoadError: (controller, url, code, message) {
                 if (kDebugMode) {
                   print(
-                    "CuoralWidget: Load Error: $message (Code: $code) for URL: $url",
+                    "CuoralWidget: Load Error: $message (Code: $code) for URL: ${urlForDebugLog(url)}",
                   );
                 }
                 // Ignore harmless iOS WebKit errors like "Plug-in handled load" (code 204)
@@ -451,7 +487,7 @@ class _CuoralWidgetState extends State<CuoralWidget> {
               onReceivedHttpError: (controller, request, response) {
                 if (kDebugMode) {
                   print(
-                    "CuoralWidget: HTTP Error: ${response.statusCode} for URL: ${request.url}",
+                    "CuoralWidget: HTTP Error: ${response.statusCode} for URL: ${urlForDebugLog(request.url)}",
                   );
                 }
                 // Only show error if the main frame (the actual widget HTML) fails to load.
